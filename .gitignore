@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.env
+raw/
+rebuilt/
+*.zip
+*.json
+/promedical_bench.jsonl
