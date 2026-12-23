@@ -38,7 +38,7 @@ The [seven shards](train/) contain **49,543 questions** with **1,667,827 criteri
 | `proficiency` | Proficiency, S1 | List of objects with `dimension`, `criterion`, `weight` | The answer meets a core requirement |
 | `bonus` | Excellence, S2 | List of strings | The answer exhibits a desirable additional quality |
 
-The five proficiency dimensions are Accuracy, Completeness, Instruction Following, Communication Quality and Contextual Awareness. Weights retain their source values. In 129 test cases they do not sum to one. For a weighted mean, divide the weighted sum by the sum of the included weights.
+The five proficiency dimensions are Accuracy, Completeness, Instruction Following, Communication Quality and Contextual Awareness. Weights retain their source values. 
 
 For each candidate, `evaluation` uses the same three group names. Each entry contains the judged `criterion`, an `adherence` label and a `justification`. Proficiency entries also contain a `dimension`. The labels are `Adheres`, `Partially Adheres`, `Does Not Adhere` and `Not Applicable`. Keep the last label distinct from a negative judgment.
 
