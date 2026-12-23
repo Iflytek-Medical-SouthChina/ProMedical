@@ -14,59 +14,50 @@ Xunfei Healthcare Technology Co., Ltd.<br>
 
 [![ProMedical overview. A medical instruction has three levels of criteria. Experts adjudicate paired answers against individual criteria.](assets/promedical.png)](https://aclanthology.org/2026.acl-long.1714.pdf#page=1)
 
-**Which answer is better, and why?** ProMedical evaluates medical answers against question-specific criteria. It prioritizes safety, then clinical proficiency, then additional qualities that make an answer especially helpful. Figure 1 above illustrates the framework from the [ACL 2026 paper](https://aclanthology.org/2026.acl-long.1714/).
+ProMedical evaluates medical answers using question-specific rubrics for safety, clinical proficiency, and excellence.
 
-## Data
+## Datasets
 
 | Split | Records | Contents |
 |---|---:|---|
-| [ProMedical · train](data/train/) | 49,543 | Questions and three groups of rubrics, in seven JSONL shards |
-| [ProMedical-Bench · test](data/test/) | 795 | Questions, rubrics, paired answers and expert judgments with rationales |
+| [ProMedical-Preference-50k · Train](data/train/) | 49,543 questions | 1,667,827 criteria across seven JSONL files |
+| [ProMedical-Bench · Test](data/test/) | 795 answer pairs | 1,590 answers and 54,892 criterion-level judgments with rationales |
 
-[Training shards](data/train/) · [Download the test JSONL](https://raw.githubusercontent.com/Iflytek-Medical-SouthChina/ProMedical/main/data/test/test.jsonl) · [Data card](data/README.md) · [Conversion and validation scripts](scripts/) · [Checksums](data/SHA256SUMS)
+[Browse training files](data/train/) · [Download the test set](https://raw.githubusercontent.com/Iflytek-Medical-SouthChina/ProMedical/main/data/test/test.jsonl) · [Field definitions and evaluation examples](data/README.md)
 
-## Load the data
+## Quickstart
 
-From the repository root, use Python 3.9 or later. The scripts use the standard library.
+Clone the repository and run the Python example from its root directory.
+
+```sh
+git clone https://github.com/Iflytek-Medical-SouthChina/ProMedical.git
+cd ProMedical
+```
+
+Each line is a UTF-8 JSON object. The following Python 3 example reads one record at a time using the standard library.
 
 ```python
 import json
 from pathlib import Path
 
-def training_examples():
-    for path in sorted(Path("data/train").glob("train-*.jsonl")):
-        with path.open(encoding="utf-8") as f:
-            for line in f:
+def read_split(split):
+    for path in sorted((Path("data") / split).glob("*.jsonl")):
+        with path.open(encoding="utf-8") as rows:
+            for line in rows:
                 yield json.loads(line)
 
-example = next(training_examples())
-print(example["query"], example["rubrics"]["bonus"])
+example = next(read_split("train"))
+print(example["query"])
+for group, rules in example["rubrics"].items():
+    print(group, len(rules))
 
-with Path("data/test/test.jsonl").open(encoding="utf-8") as f:
-    case = json.loads(next(f))
-
-print(case["query"])
+case = next(read_split("test"))
+print(case["id"], case["query"])
 for side in ("chosen", "rejected"):
-    print(case["answer"][side])
-    item = case["evaluation"][side]["proficiency"][0]
-    print(item["criterion"], item["adherence"], item["justification"])
+    print(side, case["answer"][side])
 ```
 
-For blind comparisons, randomize answer order and hide the preference keys and judgments from the model. For a veto rule, **Adheres** means the answer exhibits the prohibited behavior.
-
-## ProMedical-Bench results
-
-Selected accuracies (%) from [Table 1](https://aclanthology.org/2026.acl-long.1714.pdf#page=7). The first three columns measure pairwise choices for individual criteria. Overall accuracy measures the final answer preference.
-
-| Model | Proficiency | Excellence | Safety | Overall |
-|---|---:|---:|---:|---:|
-| ProMedical-RM-8B (Qwen3) | 90.26 | 92.06 | 87.39 | **86.55** |
-| ProMedical-RM-8B (Llama) | 89.65 | 91.25 | 86.10 | 85.40 |
-| DeepSeek-R1 | 90.84 | 89.09 | 80.00 | 78.55 |
-| GPT-5 | 92.06 | 91.94 | 77.39 | 76.42 |
-| Qwen3-8B | 49.74 | 52.24 | 65.64 | 64.30 |
-
-The [data card](data/README.md) explains the difference between the paper’s 5,505 comparisons and the judgments recoverable from this release.
+Use `read_split("train")` to iterate over all seven files. For blind evaluation, randomize the order of the two answers and keep the preference labels and judgments hidden from the model.
 
 ## Citation
 
@@ -85,4 +76,4 @@ If you use these data, please cite the [ACL Anthology publication](https://aclan
 }
 ```
 
-**Research use only.** The answers can contain clinical errors. Seek qualified medical advice for decisions about individual care.
+**Research use only.**
