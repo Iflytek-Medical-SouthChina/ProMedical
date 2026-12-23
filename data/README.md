@@ -2,6 +2,37 @@
 
 Each UTF-8 JSON Lines file contains one object per line. The [paper](https://aclanthology.org/2026.acl-long.1714.pdf) describes the source collections in Appendix A, Table 4 and the expert review protocol in Section 4.4. The public files contain structured lists and objects, so one call to `json.loads` parses a complete record.
 
+## Training split
+
+The [seven shards](train/) contain **49,543 questions** with **1,667,827 criteria**. Each row has exactly two fields, `query` (string) and `rubrics` (object). The three rubric groups use the same format as in the test split. Training records omit candidate answers, preference labels, evaluation text and inference metadata. This release provides the question-and-rubric portion of ProMedical-Preference-50k.
+
+| Shard | Rows | Size |
+|---|---:|---:|
+| [train-00001-of-00007.jsonl](train/train-00001-of-00007.jsonl) | 7,187 | 45.0 MiB |
+| [train-00002-of-00007.jsonl](train/train-00002-of-00007.jsonl) | 7,225 | 45.0 MiB |
+| [train-00003-of-00007.jsonl](train/train-00003-of-00007.jsonl) | 7,418 | 45.0 MiB |
+| [train-00004-of-00007.jsonl](train/train-00004-of-00007.jsonl) | 7,406 | 45.0 MiB |
+| [train-00005-of-00007.jsonl](train/train-00005-of-00007.jsonl) | 7,435 | 45.0 MiB |
+| [train-00006-of-00007.jsonl](train/train-00006-of-00007.jsonl) | 7,423 | 45.0 MiB |
+| [train-00007-of-00007.jsonl](train/train-00007-of-00007.jsonl) | 5,449 | 33.1 MiB |
+
+### How the training split was built
+
+The converter reads three source streams in order, with 15,000, 18,000 and 17,803 rows. In these streams the field names for bonus and veto were reversed. We checked the mapping against a second export of the first 15,000 questions and the content of the criteria in all three streams. The converter also resolves spelling variants in proficiency keys and dimensions, and parses numeric strings as weights.
+
+| Step | Rows removed |
+|---|---:|
+| Match a benchmark question after normalization | 757 |
+| Additional near matches to benchmark questions | 3 |
+| Possible personal identifiers, signatures or personal links | 279 |
+| Duplicate normalized training questions | 152 |
+| Invalid proficiency weights or outlying weight sums | 69 |
+| **Total removed from 50,803 candidates** | **1,260** |
+
+For duplicate detection only, we normalize Unicode (NFKC), fold case, keep alphanumeric characters and remove a common fixed consultation prompt. The query retains its original wording apart from surrounding whitespace. We compare against the original benchmark before masking names. We also reviewed similar questions to catch minor edits. Automated and manual checks can miss sensitive information or paraphrases.
+
+The training set has 218,322 bonus, 975,351 proficiency and 474,154 veto criteria. The release filters require each weight to be in (0, 1] and the per-question sum to be in [0.85, 1.15]. Retained weights are unchanged. Across 6,902 questions the sum differs from one by more than 1e-7. The observed range is 0.87 to 1.11. Use a weighted mean if a unit scale is required.
+
 ## Test split
 
 [`test/test.jsonl`](test/test.jsonl) contains 795 cases with 780 distinct query strings, 1,590 candidate answers and 54,892 criterion-level judgments. A question can appear with different answer pairs. Use the case ID to join predictions to judgments and keep this split out of training.
@@ -43,14 +74,16 @@ Run from the repository root with Python 3.9 or later.
 
 ```sh
 python scripts/validate_test.py
+python scripts/validate_train.py --expected 49543 --expected-test 795
 ```
 
 [`SHA256SUMS`](SHA256SUMS) lists file digests relative to this directory. On systems with GNU coreutils, run `sha256sum -c SHA256SUMS` inside `data/`.
 
-The converter is provided for maintainers with the original export. Readers can use the published JSONL directly.
+The conversion scripts are for maintainers with the original exports. The [exclusion list](../scripts/exclusions.txt) uses one-based row numbers across the original three streams in order. Readers can use the published JSONL files directly.
 
 ```sh
 python scripts/build_test.py /path/to/promedical_bench.jsonl rebuilt/test.jsonl
+python scripts/build_train.py --archive /path/to/s2.zip --benchmark /path/to/promedical_bench.jsonl --out rebuilt/train
 ```
 
 ## Intended use

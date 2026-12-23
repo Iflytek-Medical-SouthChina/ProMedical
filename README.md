@@ -8,6 +8,7 @@ Xunfei Healthcare Technology Co., Ltd.<br>
 <p align="center">
   <a href="https://aclanthology.org/2026.acl-long.1714/"><img alt="ACL 2026 Long Paper" src="https://img.shields.io/badge/ACL_2026-Long_Paper-244875"></a>
   <a href="https://aclanthology.org/2026.acl-long.1714.pdf"><img alt="Paper PDF" src="https://img.shields.io/badge/Paper-PDF-b13a37"></a>
+  <a href="data/train/"><img alt="Training, 49,543 questions" src="https://img.shields.io/badge/Train-49%2C543_questions-4267a0"></a>
   <a href="data/test/"><img alt="ProMedical-Bench, 795 pairs" src="https://img.shields.io/badge/ProMedical--Bench-795_pairs-00796b"></a>
 </p>
 
@@ -19,17 +20,27 @@ Xunfei Healthcare Technology Co., Ltd.<br>
 
 | Split | Records | Contents |
 |---|---:|---|
+| [ProMedical · train](data/train/) | 49,543 | Questions and three groups of rubrics, in seven JSONL shards |
 | [ProMedical-Bench · test](data/test/) | 795 | Questions, rubrics, paired answers and expert judgments with rationales |
 
-[Download the test JSONL](https://raw.githubusercontent.com/Iflytek-Medical-SouthChina/ProMedical/main/data/test/test.jsonl) · [Data card](data/README.md) · [Conversion and validation scripts](scripts/) · [Checksums](data/SHA256SUMS)
+[Training shards](data/train/) · [Download the test JSONL](https://raw.githubusercontent.com/Iflytek-Medical-SouthChina/ProMedical/main/data/test/test.jsonl) · [Data card](data/README.md) · [Conversion and validation scripts](scripts/) · [Checksums](data/SHA256SUMS)
 
-## Read a case
+## Load the data
 
 From the repository root, use Python 3.9 or later. The scripts use the standard library.
 
 ```python
 import json
 from pathlib import Path
+
+def training_examples():
+    for path in sorted(Path("data/train").glob("train-*.jsonl")):
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                yield json.loads(line)
+
+example = next(training_examples())
+print(example["query"], example["rubrics"]["bonus"])
 
 with Path("data/test/test.jsonl").open(encoding="utf-8") as f:
     case = json.loads(next(f))
